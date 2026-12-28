@@ -22,8 +22,9 @@ REQUEST_TIMEOUT = 120  # 2 minutes
 
 # Request Limits
 MAX_PROMPT_LENGTH = 2000
-MAX_CONTEXT_LENGTH = 4000
+MAX_CONTEXT_LENGTH = 12000
 MAX_TOKENS_OUTPUT = 1024
+MODEL_WINDOW = 8192  # tokens shared by the prompt, context and answer
 
 # ============================================================================
 # IMAGE DEFINITION
@@ -103,7 +104,7 @@ class DeepSeekModel:
             download_dir="/cache",
             # tensor_parallel_size=1,
             gpu_memory_utilization=0.80,
-            max_model_len=1024,
+            max_model_len=MODEL_WINDOW,
             trust_remote_code=True,
             enforce_eager=True,
             # dtype="auto",
@@ -144,10 +145,10 @@ class DeepSeekModel:
             # Build prompt
             if context.strip():
                 full_prompt = (
-                    f"Context: {context}\n\nQuestion: {user_prompt}\n\nAnswer:"
+                    f"Context: {context}\n\n{user_prompt}"
                 )
             else:
-                full_prompt = f"Question: {user_prompt}\n\nAnswer:"
+                full_prompt = f"{user_prompt}"
 
             # Generate
             sampling_params = SamplingParams(
@@ -155,10 +156,12 @@ class DeepSeekModel:
                 top_p=max(0.1, min(top_p, 1.0)),
                 max_tokens=min(max_tokens, MAX_TOKENS_OUTPUT),
                 repetition_penalty=1.05,
-                stop=["\n\nQuestion:", "\n\nContext:"],
             )
 
-            results = self.llm.generate([full_prompt], sampling_params)
+            # chat() applies the model's own instruction format.
+            results = self.llm.chat(
+                [{"role": "user", "content": full_prompt}], sampling_params
+            )
             output_text = results[0].outputs[0].text.strip()
             tokens_generated = len(results[0].outputs[0].token_ids)
             latency = time.time() - start_time
@@ -212,6 +215,10 @@ def fastapi_app():
     from pydantic import BaseModel, Field, field_validator
     import secrets
     import time
+
+    expected_key = os.getenv("API_KEY")
+    if not expected_key:
+        raise RuntimeError("API_KEY is not set in the arthasetu-api secret")
 
     web_app = FastAPI(
         title="ArthaSeetu LLM API ",
@@ -280,10 +287,7 @@ def fastapi_app():
 
     # API key verification
     def verify_api_key(x_api_key: str = Header(...)) -> str:
-        expected = os.getenv("API_KEY")
-        if not expected:
-            return "dev"
-        if not secrets.compare_digest(x_api_key, expected):
+        if not secrets.compare_digest(x_api_key.encode(), expected_key.encode()):
             raise HTTPException(status_code=401, detail="Invalid API key")
         return x_api_key
 
@@ -351,7 +355,8 @@ def fastapi_app():
         }
 
     @web_app.get("/health/model")
-    async def model_health():
+    async def model_health(api_key: str = Depends(verify_api_key)):
+        """Starts the GPU, so it needs the API key."""
         model = DeepSeekModel()
         return model.health_check.remote()
 
