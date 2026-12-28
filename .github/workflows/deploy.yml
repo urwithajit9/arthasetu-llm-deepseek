@@ -241,7 +241,8 @@ jobs:
     name: Deployment Notification
     runs-on: ubuntu-latest
     needs: [deploy, test]
-    if: always()
+    # Pull requests skip the deploy job on purpose.
+    if: always() && needs.deploy.result != 'skipped'
     steps:
       - name: Deployment Status
         run: |
