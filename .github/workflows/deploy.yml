@@ -203,7 +203,7 @@ jobs:
           echo "### 💡 Budget Mode Notes" >> $GITHUB_STEP_SUMMARY
           echo "- First request after idle: 20-30s (cold start)" >> $GITHUB_STEP_SUMMARY
           echo "- Subsequent requests: 1-3s (warm)" >> $GITHUB_STEP_SUMMARY
-          echo "- Scales down after 60s idle" >> $GITHUB_STEP_SUMMARY
+          echo "- Scales down after 5 minutes idle" >> $GITHUB_STEP_SUMMARY
           echo "- Target usage: <75 hours/month for <\$30" >> $GITHUB_STEP_SUMMARY
 
   # ============================================================================

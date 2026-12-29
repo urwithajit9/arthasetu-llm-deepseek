@@ -76,7 +76,7 @@ except Exception:
     secrets=[api_secret] if api_secret else [],
     # Modal 1.0 API (no deprecated parameters)
     min_containers=0,  # No warm containers (cold starts OK)
-    scaledown_window=60,  # Scale down after 1 minute
+    scaledown_window=300,  # Stay awake 5 minutes: waking up takes about 50 seconds
 )
 class DeepSeekModel:
     """
