@@ -12,7 +12,7 @@ from datetime import datetime
 # CONFIGURATION - BUDGET OPTIMIZED
 # ============================================================================
 # MODEL_ID = "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"  # "qwen-3b"  # or "meta-llama/Llama-2-3b-chat-hf"
-MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"  # "qwen-3b"  # or "meta-llama/Llama-2-3b-chat-hf"
+MODEL_ID = "Qwen/Qwen2.5-7B-Instruct-AWQ"  # 4-bit, so it fits a T4
 APP_NAME = "arthasetu-brain"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "production")
 
@@ -103,7 +103,7 @@ class DeepSeekModel:
             model=MODEL_ID,
             download_dir="/cache",
             # tensor_parallel_size=1,
-            gpu_memory_utilization=0.80,
+            gpu_memory_utilization=0.90,
             max_model_len=MODEL_WINDOW,
             trust_remote_code=True,
             enforce_eager=True,
