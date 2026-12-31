@@ -326,7 +326,7 @@ def fastapi_app():
         expected_key = os.getenv("API_KEY")
 
         if not expected_key:
-            return "dev"
+            raise HTTPException(status_code=503, detail="API_KEY is not set")
 
         if not secrets.compare_digest(x_api_key, expected_key):
             raise HTTPException(status_code=401, detail="Invalid API key")

@@ -43,6 +43,7 @@ image = (
             "HF_HUB_ENABLE_HF_TRANSFER": "1",
             # "VLLM_ATTENTION_BACKEND": "FLASHINFER",
             "TOKENIZERS_PARALLELISM": "false",
+            "VLLM_NO_USAGE_STATS": "1",  # vLLM reports usage to its makers by default
         }
     )
 )
@@ -76,6 +77,7 @@ except Exception:
     secrets=[api_secret] if api_secret else [],
     # Modal 1.0 API (no deprecated parameters)
     min_containers=0,  # No warm containers (cold starts OK)
+    max_containers=2,  # Caps the cost: without it, every waiting request starts another GPU
     scaledown_window=300,  # Stay awake 5 minutes: waking up takes about 50 seconds
 )
 class DeepSeekModel:
@@ -105,7 +107,6 @@ class DeepSeekModel:
             # tensor_parallel_size=1,
             gpu_memory_utilization=0.90,
             max_model_len=MODEL_WINDOW,
-            trust_remote_code=True,
             enforce_eager=True,
             # dtype="auto",
             dtype="half",
@@ -211,7 +212,6 @@ def fastapi_app():
     """FastAPI app with all imports inside function"""
     from fastapi import FastAPI, HTTPException, Header, Depends
     from fastapi.responses import JSONResponse
-    from fastapi.middleware.cors import CORSMiddleware
     from pydantic import BaseModel, Field, field_validator
     import secrets
     import time
@@ -225,20 +225,10 @@ def fastapi_app():
         version="1.0.0",
         docs_url=None,
         redoc_url=None,
+        openapi_url=None,
     )
 
-    # CORS
-    web_app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[
-            "https://yourdomain.com",  # UPDATE THIS
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
-        ],
-        allow_credentials=True,
-        allow_methods=["POST", "GET"],
-        allow_headers=["*"],
-    )
+    # No CORS: only the backend calls this service, never a browser.
 
     # Request/Response Models
     class GenerateRequest(BaseModel):
